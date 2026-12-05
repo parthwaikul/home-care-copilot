@@ -207,6 +207,7 @@ body.dark .spin{border-color:#2a2a2a;border-top-color:#A98BFF}
  <div class="pad" style="padding-top:4px">
   <div class="done"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0F0F0F" stroke-width="2.5"><path d="M5 12l5 5 9-10"/></svg></div>
   <h3 style="text-align:center;font-size:20px;margin-bottom:16px">Your plan is ready</h3>
+  <button class="btn full" id="addAll" style="margin-bottom:14px">📅 Add all reminders to calendar</button>
   <div id="planList"></div>
   <p class="toolu">Tool used: My Home Plan</p>
  </div>
@@ -462,11 +463,20 @@ $("build").onclick=()=>{
  $("planMini").textContent=`My Home Plan · ${soon||plan.length} service${(soon||plan.length)>1?"s":""} due ${soon?"soon":"this year"}`;
  go("s-plan");
 };
+const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function evDate(p){return p.due<new Date()?new Date(Date.now()+864e5*3):new Date(p.due.getFullYear(),p.due.getMonth(),Math.max(1,p.due.getDate()));}
+const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
+function vevent(p,i){const d=evDate(p),e=new Date(d.getTime()+864e5);return["BEGIN:VEVENT","UID:hcc-"+Date.now()+"-"+i+"@homecare","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART;VALUE=DATE:"+ymd(d),"DTEND;VALUE=DATE:"+ymd(e),"SUMMARY:"+p.l.replace(" (×2)","")+" servicing due","DESCRIPTION:"+p.note,"BEGIN:VALARM","TRIGGER:-P3D","ACTION:DISPLAY","DESCRIPTION:Service reminder","END:VALARM","END:VEVENT"].join("\r\n");}
+function openIcs(list,name){const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Home Care Copilot//EN"].concat(list.map(vevent)).concat(["END:VCALENDAR"]).join("\r\n");
+ const url=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));
+ if(isIOS){location.href=url;return;} // iPhone shows the native "Add to Calendar" sheet
+ const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();}
+function gcal(p){const d=evDate(p),e=new Date(d.getTime()+864e5);
+ return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(p.l.replace(" (×2)","")+" servicing due")+"&dates="+ymd(d)+"/"+ymd(e)+"&details="+encodeURIComponent(p.note+" (reminder from Home Care Copilot)");}
 $("planList").addEventListener("click",e=>{const b=e.target.closest("[data-ics]");if(!b)return;const p=plan[+b.dataset.ics];
- const d=p.due<new Date()?new Date(Date.now()+864e5*3):p.due;const ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(Math.max(1,d.getDate())).padStart(2,"0");
- const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Home Care Copilot//EN","BEGIN:VEVENT","UID:"+Date.now()+"@homecare","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART;VALUE=DATE:"+ds,"SUMMARY:"+p.l.replace(" (×2)","")+" servicing due","DESCRIPTION:"+p.note,"BEGIN:VALARM","TRIGGER:-P3D","ACTION:DISPLAY","DESCRIPTION:Service reminder","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
- const fn=p.k.replace(/\s/g,"_")+"_reminder.ics";
- const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download=fn;document.body.appendChild(a);a.click();a.remove();b.textContent="✓ Added";});
+ if(isIOS)openIcs([p],p.k.replace(/\s/g,"_")+"_reminder.ics");else window.open(gcal(p),"_blank","noopener");
+ b.textContent="✓ Added";});
+$("addAll").onclick=()=>{if(!plan.length)return;openIcs(plan,"home_plan_reminders.ics");$("addAll").textContent="✓ All reminders added";};
 
 /* ---------- categories (in-app) ---------- */
 const CATMAP={"AC":"AC & Appliance Repair","RO water purifier":"AC & Appliance Repair","Geyser":"AC & Appliance Repair","Fridge":"AC & Appliance Repair","Washing machine":"AC & Appliance Repair","Pest control":"Cleaning & Pest Control",
