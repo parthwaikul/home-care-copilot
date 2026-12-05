@@ -10,7 +10,7 @@ html,body{height:100%}
 body{font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:#ECECF1;color:#0F0F0F;display:flex;justify-content:center;align-items:flex-start;min-height:100vh}
 button,input,textarea,select{font-family:inherit}
 .phone{width:100%;max-width:400px;min-height:100vh;background:#fff;position:relative;display:flex;flex-direction:column;overflow:hidden}
-@media(min-width:520px){body{align-items:center;padding:24px 0}.phone{min-height:0;height:820px;border-radius:36px;box-shadow:0 20px 60px rgba(0,0,0,.18);border:10px solid #111}}
+@media(min-width:520px){body{align-items:center;padding:16px 0}.phone{min-height:0;height:min(820px,calc(100vh - 32px));border-radius:36px;box-shadow:0 20px 60px rgba(0,0,0,.18);border:10px solid #111}}
 .proto{position:absolute;top:8px;right:10px;z-index:50;font-size:10px;font-weight:600;letter-spacing:.04em;background:rgba(0,0,0,.55);color:#fff;padding:3px 7px;border-radius:6px}
 .screen{display:none;flex:1;overflow-y:auto;flex-direction:column}
 .screen.on{display:flex}
@@ -278,6 +278,12 @@ body.dark .spin{border-color:#2a2a2a;border-top-color:#A98BFF}
  <div id="locList"></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<div class="sheetbg" id="bookSheet"><div class="sheet">
+ <h3>Booking opens in the full app</h3>
+ <p style="font-size:14px;color:#757575;line-height:1.5;margin-bottom:16px">This demo focuses on the new Home Care Copilot. Want to check if you need a professional first?</p>
+ <button class="btn full" id="bsFix">Get a free fix plan →</button>
+ <button class="btn full grey" style="margin-top:10px" id="bsClose">Close</button>
+</div></div>
 
 <nav class="tabs" id="tabs">
  <button class="on" data-tab="s-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Home</button>
@@ -469,8 +475,11 @@ function openCat(n){$("catTitle").textContent=n;let list=SVCS[n];
  go("s-cat");}
 let tt;function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",2200);}
 document.addEventListener("click",e=>{const c=e.target.closest("[data-cat]");if(c){openCat(c.dataset.cat);return}
- if(e.target.closest("[data-add]"))toast("Booking isn't part of this demo");});
+ if(e.target.closest("[data-add]"))$("bookSheet").classList.add("on");});
 
+$("bsClose").onclick=()=>$("bookSheet").classList.remove("on");
+$("bsFix").onclick=()=>{$("bookSheet").classList.remove("on");go("s-ask");};
+$("bookSheet").addEventListener("click",e=>{if(e.target.id==="bookSheet")$("bookSheet").classList.remove("on")});
 /* ---------- location ---------- */
 const AREAS=[["Andheri West","Mumbai"],["Bandra West","Mumbai"],["Powai","Mumbai"],["Thane West","Thane"],["Mira Bhayandar","Mumbai"],["Navi Mumbai","Maharashtra"],["Koregaon Park","Pune"],["Hinjewadi","Pune"],["Kothrud","Pune"],["Indiranagar","Bengaluru"],["Koramangala","Bengaluru"],["Whitefield","Bengaluru"],["HSR Layout","Bengaluru"],["Gurugram Sector 45","Gurugram"],["Saket","New Delhi"],["Dwarka","New Delhi"],["Noida Sector 62","Noida"],["Gachibowli","Hyderabad"],["Banjara Hills","Hyderabad"],["Anna Nagar","Chennai"],["Velachery","Chennai"],["Salt Lake","Kolkata"],["Satellite","Ahmedabad"]];
 function setLoc(a,c){$("locTxt").textContent=a+", "+c;try{localStorage.setItem("hcc_loc",JSON.stringify([a,c]))}catch(e){}}
