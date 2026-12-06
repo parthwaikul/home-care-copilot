@@ -252,7 +252,13 @@ body.dark .spin{border-color:#2a2a2a;border-top-color:#A98BFF}
 <!-- BOOKINGS -->
 <section class="screen" id="s-book">
  <div class="bar"><h2 style="padding-left:4px">My bookings</h2></div>
- <div class="empty"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#BDBDBD" stroke-width="1.5"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M8 12l3 3 5-5"/></svg><h3 style="color:#0F0F0F">No bookings yet</h3><p>Something not working at home? Get a fix plan first: you may not even need a professional.</p><button class="btn" data-go="s-ask">Get Help Now →</button></div>
+ <div class="pad" id="histWrap" style="padding-top:8px;display:none">
+  <h2 class="sec" style="font-size:18px">Your recent fix plans</h2>
+  <div id="hist"></div>
+  <p class="small" style="margin-top:6px">Saved only on this phone.</p>
+  <button class="btn grey full" style="margin-top:14px" id="clrHist">Clear history</button>
+ </div>
+ <div class="empty" id="bookEmpty"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#BDBDBD" stroke-width="1.5"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M8 12l3 3 5-5"/></svg><h3 style="color:#0F0F0F">No fix plans yet</h3><p>Something not working at home? Get a fix plan first: you may not even need a professional.</p><button class="btn" data-go="s-ask">Get Help Now →</button></div>
 </section>
 <!-- SEARCH -->
 <section class="screen" id="s-search">
@@ -343,6 +349,7 @@ const CHIPS=[["AC not cooling","ac"],["Tap leaking","tap"],["No power in a room"
 
 /* ---------- navigation ---------- */
 function go(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));
+ if(id==="s-book")renderHist();
  const tab={"s-setup":"s-setup","s-plan":"s-setup","s-book":"s-book","s-acc":"s-acc","s-help":"s-acc","s-about":"s-acc"}[id]||"s-home";
  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
  const s=$(id);if(s)s.scrollTop=0;}
@@ -417,7 +424,8 @@ function unsafePlan(q){return{title:"Safety risk",cause:"This could be dangerous
 function showAsk(msg,isErr){go("s-result");$("rTitle").textContent=isErr?"Let's try again":"One quick question";
  $("rBody").innerHTML=`<div class="qbox">${esc(msg)}</div><button class="btn full" data-go="s-ask">Answer →</button>${isErr?"":'<p class="toolu">The agent asked a question before choosing a tool</p>'}`;}
 
-function showResult(p,tool){
+function showResult(p,tool,fromHist){
+ if(!fromHist)saveHist(p,tool);
  go("s-result");$("rTitle").textContent="Your fix plan: "+p.title;
  const price=p.job&&PRICES[p.job]?PRICES[p.job]:"";
  const steps=(p.steps||[]).slice(0,3);
@@ -433,7 +441,7 @@ function showResult(p,tool){
  <div id="next" style="margin-top:12px"></div>
  <p class="toolu">Tool used: ${esc(tool)}</p>`;
  $("rBody").querySelectorAll("[data-fb]").forEach(b=>b.onclick=()=>{try{const k="hcc_fb";const d=JSON.parse(localStorage.getItem(k)||"[]");d.push({p:p.title,a:b.dataset.fb,t:Date.now()});localStorage.setItem(k,JSON.stringify(d))}catch(e){}
-  $("thx").style.display="block";const nx=$("next");
+  $("thx").style.display="block";setHistFb(p,b.dataset.fb);const nx=$("next");
   if(b.dataset.fb==="fixed"){const ap=p.appliance&&CARE[p.appliance]?p.appliance:"";
    nx.innerHTML=`<div class="card" style="background:#F5F0FF;border-color:#E4DAFF"><div class="ic2">📅</div><div style="flex:1"><h4>Avoid this next time</h4><p>${ap?esc(CARE[ap].note)+". ":""}Get a reminder before it breaks again.</p><button class="btn" style="margin-top:10px" id="toPlan">Add to My Home Plan →</button></div></div>`;
    $("toPlan").onclick=()=>{ITEMS.forEach(([l,k],n)=>{if(ap&&k===ap)$("c"+n).checked=true});go("s-setup");};}
@@ -501,6 +509,17 @@ document.addEventListener("click",e=>{const c=e.target.closest("[data-cat]");if(
 $("bsClose").onclick=()=>$("bookSheet").classList.remove("on");
 $("bsFix").onclick=()=>{$("bookSheet").classList.remove("on");go("s-ask");};
 $("bookSheet").addEventListener("click",e=>{if(e.target.id==="bookSheet")$("bookSheet").classList.remove("on")});
+/* ---------- recent fix plans (this phone only) ---------- */
+const HK="hcc_hist";
+function getHist(){try{return JSON.parse(localStorage.getItem(HK)||"[]")}catch(e){return[]}}
+function putHist(h){try{localStorage.setItem(HK,JSON.stringify(h.slice(0,15)))}catch(e){}}
+function saveHist(p,tool){const h=getHist();p._id=p._id||("p"+Date.now());h.unshift({id:p._id,t:Date.now(),tool,p});putHist(h);}
+function setHistFb(p,fb){const h=getHist();const x=h.find(e=>e.id===p._id);if(x){x.fb=fb;putHist(h);}}
+function ago(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" hr ago";const d=Math.round(h/24);return d===1?"yesterday":d+" days ago";}
+function renderHist(){const h=getHist();$("histWrap").style.display=h.length?"block":"none";$("bookEmpty").style.display=h.length?"none":"flex";
+ $("hist").innerHTML=h.map((e,n)=>`<button class="mini" data-h="${n}" style="align-items:flex-start;margin-top:10px"><div style="font-size:20px">${e.p.safe===false?"⚠️":"🔧"}</div><span><b style="color:#0F0F0F;font-size:15px">${esc(e.p.title)}</b><br><small style="color:#757575">${esc(ago(e.t))} · ${e.fb==="fixed"?"✅ Fixed":e.fb==="broken"?"🔁 Still broken":e.p.safe===false?"Not safe to wait":"Open plan"}</small></span><b>›</b></button>`).join("");}
+$("hist").addEventListener("click",e=>{const b=e.target.closest("[data-h]");if(!b)return;const x=getHist()[+b.dataset.h];if(x)showResult(x.p,x.tool,true);});
+$("clrHist").onclick=()=>{putHist([]);renderHist();toast("History cleared");};
 /* ---------- location ---------- */
 const AREAS=[["Andheri West","Mumbai"],["Bandra West","Mumbai"],["Powai","Mumbai"],["Thane West","Thane"],["Mira Bhayandar","Mumbai"],["Navi Mumbai","Maharashtra"],["Koregaon Park","Pune"],["Hinjewadi","Pune"],["Kothrud","Pune"],["Indiranagar","Bengaluru"],["Koramangala","Bengaluru"],["Whitefield","Bengaluru"],["HSR Layout","Bengaluru"],["Gurugram Sector 45","Gurugram"],["Saket","New Delhi"],["Dwarka","New Delhi"],["Noida Sector 62","Noida"],["Gachibowli","Hyderabad"],["Banjara Hills","Hyderabad"],["Anna Nagar","Chennai"],["Velachery","Chennai"],["Salt Lake","Kolkata"],["Satellite","Ahmedabad"]];
 function setLoc(a,c){$("locTxt").textContent=a+", "+c;try{localStorage.setItem("hcc_loc",JSON.stringify([a,c]))}catch(e){}}
