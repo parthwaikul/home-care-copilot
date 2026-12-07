@@ -338,7 +338,7 @@ const CARE={
  "Washing machine":{every:6,note:"Drum clean and check every 6 months"},
  "Pest control":{every:4,note:"Treatment every 3–6 months"}
 };
-const SAFETY=/spark|burn|smoke|fire|gas smell|smell of gas|lpg|shock|current|naked wire|exposed wire|water.*(socket|switch|wire|board|plug)|(socket|switch|board).*water|melt/i;
+const SAFETY=/spark|burn|smoke|fire|gas smell|smell of gas|smell gas|gas leak|lpg|shock|current|naked wire|exposed wire|water.*(socket|switch|wire|board|plug)|(socket|switch|board).*water|melt/i;
 
 const FALLBACK={
  "AC not cooling":{title:"AC not cooling",appliance:"AC",proNote:"AC is running but not cooling. Filter cleaned and mode checked, still blowing warm air.",cause:"A dirty filter, wrong mode, or low gas",safe:true,wait:"Yes. Switch to fan mode tonight and keep the room shaded.",steps:["Clean the filter: open the front panel, rinse it, dry it and refit","Check the remote is on Cool mode at 24°C, not Fan or Dry","Switch the AC off at the wall for 10 minutes, then restart"],job:"AC service",cat:"AC Repair",needPro:"If it still blows warm air after cleaning, it may need a gas refill or repair."},
@@ -425,13 +425,16 @@ async function runAgent(query){
  if(SAFETY.test(query)||j.safe===false){j.safe=false;j.steps=[];}
  showResult(j,toolUsed||"Fix It Now");
 }
-function unsafePlan(q){return{title:"Safety risk",cause:"This could be dangerous",safe:false,wait:"Not safe to wait. Switch off the mains (or gas supply) and keep away from the area.",steps:[],job:/gas|lpg/i.test(q)?"":"Electrician visit",cat:/gas|lpg/i.test(q)?"Appliance Repair":"Electrician",needPro:"Call a professional now. Don't try to fix this yourself."};}
+function unsafePlan(q){const gas=/gas|lpg|cylinder/i.test(q);
+ return gas?{title:"Possible gas leak",cause:"A gas smell can mean a leak from the stove, pipe or cylinder",safe:false,wait:"Not safe to wait. Turn off the regulator, open windows, don't touch switches or flames, and step outside.",steps:[],job:"",cat:"",needPro:""}
+ :{title:"Electrical safety risk",cause:"Sparks, burning or water near electrics can cause shocks or fire",safe:false,wait:"Not safe to wait. Switch off the mains and keep away from the area.",steps:[],job:"Electrician visit",cat:"Electrician",needPro:"Call an electrician now. Don't try to fix this yourself."};}
 
 function showAsk(msg,isErr){go("s-result");$("rTitle").textContent=isErr?"Let's try again":"One quick question";
  $("rBody").innerHTML=`<div class="qbox">${esc(msg)}</div><button class="btn full" data-go="s-ask">Answer →</button>${isErr?"":'<p class="toolu">The agent asked a question before choosing a tool</p>'}`;}
 
 function showResult(p,tool,fromHist){
  if(!fromHist)saveHist(p,tool);
+ const isGas=p.safe===false&&/\bgas\b|lpg|cylinder/i.test((p.title||"")+" "+(p.cause||"")+" "+(p.wait||""));
  go("s-result");$("rTitle").textContent="Your fix plan: "+p.title;
  const price=p.job&&PRICES[p.job]?PRICES[p.job]:"";
  const steps=(p.steps||[]).slice(0,3);
@@ -439,8 +442,8 @@ function showResult(p,tool,fromHist){
  <div class="card"><div class="ic2">⚙️</div><div><h4>Likely cause</h4><p>${esc(p.cause)}</p></div></div>
  <div class="card"><div class="ic2">${p.safe?"✅":"⚠️"}</div><div><span class="badge ${p.safe?"ok":"no"}">${p.safe?"Safe to wait":"Not safe to wait"}</span><p>${esc(p.wait)}</p>${p.safe?'<p class="small" style="margin-top:4px">If the steps work, you don\'t need a professional.</p>':""}</div></div>
  ${steps.length?`<div class="card"><div class="ic2">📋</div><div><h4>Try this first</h4><ol>${steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></div></div>`:""}
- <div class="card"><div class="ic2">👤</div><div style="flex:1"><h4>Need a pro?</h4><p>${esc(p.needPro||"")}</p>${price?`<p style="margin-top:4px"><b>Typical market price ${esc(price)}</b></p>`:""}
- <button class="btn" style="margin-top:10px" data-cat="${esc(p.cat||"")}">View ${esc(p.cat||"")} Services →</button></div></div>
+ ${isGas?`<div class="card" style="border-color:#F5C2C0;background:#FFF6F5"><div class="ic2">📞</div><div style="flex:1"><h4>Call for help now</h4><p>Don't switch anything on or off. Call your gas supplier's emergency line (LPG emergency: <b>1906</b>) from outside the house.</p></div></div>`:`<div class="card"><div class="ic2">👤</div><div style="flex:1"><h4>Need a pro?</h4><p>${esc(p.needPro||"")}</p>${price?`<p style="margin-top:4px"><b>Typical market price ${esc(price)}</b></p>`:""}
+ <button class="btn" style="margin-top:10px" data-cat="${esc(p.cat||"")}">View ${esc(p.cat||"")} Services →</button></div></div>`}
  <p class="ask">Did this solve it?</p>
  <div class="row2"><button class="btn grey" data-fb="fixed">Yes, fixed</button><button class="btn purple" data-fb="broken">No, still broken</button></div>
  <p class="thanks" id="thx">Thanks! Your answer helps us improve.</p>
