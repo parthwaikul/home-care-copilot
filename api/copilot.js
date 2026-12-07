@@ -58,6 +58,9 @@ async function gemini(key, contents, fast = true) {
   return r.json();
 }
 
+export const config = { maxDuration: 30 };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   const key = process.env.GEMINI_API_KEY;
@@ -74,12 +77,24 @@ export default async function handler(req, res) {
     }
     const contents = [{ role: "user", parts }];
 
-    const out = await gemini(key, contents);
-    const cand = out.candidates && out.candidates[0];
-    const text = ((cand && cand.content && cand.content.parts) || []).map(p => p.text || "").join("");
-    const m = text.match(/\{[\s\S]*\}/);
-    if (!m) { console.error("Copilot: no JSON in answer:", text.slice(0, 200)); return res.status(502).json({ error: "No answer" }); }
-    const result = JSON.parse(m[0]);
+    // try up to 3 times: Gemini's free tier is sometimes briefly busy (429/503) or returns broken JSON
+    let result = null, lastErr = null;
+    for (let attempt = 0; attempt < 3 && !result; attempt++) {
+      if (attempt) await sleep(700 * attempt);
+      try {
+        const out = await gemini(key, contents);
+        const cand = out.candidates && out.candidates[0];
+        const text = ((cand && cand.content && cand.content.parts) || []).map(p => p.text || "").join("");
+        const m = text.match(/\{[\s\S]*\}/);
+        if (!m) throw new Error("no JSON in answer: " + text.slice(0, 120));
+        result = JSON.parse(m[0]);
+      } catch (e) {
+        lastErr = e;
+        console.error("Copilot attempt " + (attempt + 1) + " failed:", String(e.message || e).slice(0, 200));
+        if (/gemini 4(00|01|03|04)/.test(String(e.message))) break; // key/model problems won't fix themselves
+      }
+    }
+    if (!result) throw lastErr || new Error("no answer");
     const toolUsed = result.tool === "fix" ? "Fix It Now" : result.tool === "plan" ? "My Home Plan" : null;
     return res.status(200).json({ toolUsed, result });
   } catch (e) {
