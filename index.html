@@ -168,8 +168,10 @@ body.dark .spin{border-color:#2a2a2a;border-top-color:#A98BFF}
   <textarea id="desc" placeholder="Or describe it in your own words…"></textarea>
   <div class="hint">Or ask anything about your home</div>
   <input type="file" id="file" accept="image/*" hidden>
-  <button class="photo" id="photoBtn">📷 Add a photo (optional)</button>
-  <div class="thumb" id="thumb"><img id="thumbImg" alt="Your photo"><span>Photo added</span></div>
+  <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+  <div class="row2"><button class="photo" id="camBtn">📷 Take photo</button><button class="photo" id="photoBtn">🖼️ From gallery</button></div>
+  <p class="small" style="margin-top:6px;text-align:center">Photo is optional</p>
+  <div class="thumb" id="thumb"><img id="thumbImg" alt="Your photo"><span style="flex:1">Photo added</span><button class="btn grey" style="padding:6px 12px;font-size:13px" id="rmImg">Remove</button></div>
   <div class="err" id="askErr"></div>
  </div>
  <div class="foot"><button class="btn full" id="go">Get my fix plan →</button></div>
@@ -376,7 +378,10 @@ $("chips").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)
  const on=!c.classList.contains("on");document.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));
  if(on){c.classList.add("on");chip=c.dataset.c}else chip=null;});
 $("photoBtn").onclick=()=>$("file").click();
-$("file").onchange=()=>{const f=$("file").files[0];if(!f)return;img=f;$("thumbImg").src=URL.createObjectURL(f);$("thumb").style.display="flex";};
+$("camBtn").onclick=()=>$("cam").click();
+function setImg(inp){const f=inp.files[0];if(!f)return;img=f;$("thumbImg").src=URL.createObjectURL(f);$("thumb").style.display="flex";inp.value="";}
+$("rmImg").onclick=()=>{img=null;$("thumb").style.display="none";};
+$("file").onchange=()=>setImg($("file"));$("cam").onchange=()=>setImg($("cam"));
 
 async function imgData(f){ // shrink photo to max 1024px JPEG before sending
  const url=URL.createObjectURL(f);const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=url});
