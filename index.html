@@ -412,9 +412,10 @@ $("go").onclick=async()=>{
 
 /* ---------- the agent ---------- */
 async function runAgent(query){
- ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),30000);
+ ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),60000);
  const body={query};if(img){try{body.image=await imgData(img)}catch(e){}}
- const r=await fetch("/api/copilot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctrl.signal});
+ let r=await fetch("/api/copilot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctrl.signal});
+ if(!r.ok&&r.status!==429&&!cancelled){await wait(800);r=await fetch("/api/copilot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctrl.signal});}
  clearTimeout(to);if(cancelled)return;
  if(!r.ok)throw new Error("api "+r.status);
  const {toolUsed,result:j}=await r.json();
