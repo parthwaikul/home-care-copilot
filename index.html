@@ -288,6 +288,15 @@ body.dark .spin{border-color:#2a2a2a;border-top-color:#A98BFF}
  <div id="locList"></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<div class="sheetbg" id="exSheet"><div class="sheet">
+ <h3>Add to My Home Plan</h3>
+ <div id="exList"></div>
+ <div style="margin-top:14px;font-weight:700">Something else?</div>
+ <div class="row2" style="margin-top:8px"><input id="cuName" placeholder="e.g. Termite check" style="flex:2;border:1px solid #DADADA;border-radius:10px;padding:11px;font-size:15px;min-width:0;background:transparent;color:inherit">
+ <select id="cuEvery" style="flex:1;border:1px solid #DADADA;border-radius:10px;padding:8px;font-size:14px;background:transparent;color:inherit"><option value="3">Every 3 mo</option><option value="6" selected>Every 6 mo</option><option value="12">Every year</option></select></div>
+ <button class="btn full" style="margin-top:10px" id="cuAdd">Add custom item</button>
+ <button class="btn full grey" style="margin-top:10px" id="exClose">Close</button>
+</div></div>
 <div class="sheetbg" id="calSheet"><div class="sheet">
  <h3>Add reminders to your calendar</h3>
  <p style="font-size:14px;color:#757575;line-height:1.5;margin-bottom:6px">Tap Add for each one. Google Calendar opens with the reminder filled in: tap Save, then come back here.</p>
@@ -324,6 +333,10 @@ const ICON={
  salon:'<svg viewBox="0 0 48 48" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round"><circle cx="14" cy="34" r="6"/><circle cx="34" cy="34" r="6"/><path d="M18 30L36 8M30 30L12 8"/></svg>',
  massage:'<svg viewBox="0 0 48 48" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round"><circle cx="24" cy="14" r="6"/><path d="M10 40c2-9 7-14 14-14s12 5 14 14"/></svg>',
  paint:'<svg viewBox="0 0 48 48" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round"><rect x="8" y="8" width="28" height="10" rx="3"/><path d="M36 13h4v10H24v6"/><rect x="21" y="29" width="6" height="12" rx="2"/></svg>',
+ fridge:'<svg viewBox="0 0 48 48" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round"><rect x="12" y="5" width="24" height="38" rx="3"/><path d="M12 19h24M17 11v4M17 24v6"/></svg>',
+ washer:'<svg viewBox="0 0 48 48" fill="none" stroke="#333" stroke-width="2.4"><rect x="8" y="6" width="32" height="36" rx="4"/><circle cx="24" cy="27" r="9"/><path d="M14 13h6" stroke-linecap="round"/></svg>',
+ bug:'<svg viewBox="0 0 48 48" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round"><ellipse cx="24" cy="28" rx="9" ry="12"/><circle cx="24" cy="13" r="5"/><path d="M15 24H7M15 32H8M33 24h8M33 32h7M20 9l-4-4M28 9l4-4"/></svg>',
+ plus:'<svg viewBox="0 0 48 48" fill="none" stroke="#333" stroke-width="2.6" stroke-linecap="round"><circle cx="24" cy="24" r="17"/><path d="M24 16v16M16 24h16"/></svg>',
  all:'<svg viewBox="0 0 48 48" fill="#333"><circle cx="13" cy="13" r="3.5"/><circle cx="24" cy="13" r="3.5"/><circle cx="35" cy="13" r="3.5"/><circle cx="13" cy="24" r="3.5"/><circle cx="24" cy="24" r="3.5"/><circle cx="35" cy="24" r="3.5"/><circle cx="13" cy="35" r="3.5"/><circle cx="24" cy="35" r="3.5"/><circle cx="35" cy="35" r="3.5"/></svg>'
 };
 const TILES=[["AC & Appliance Repair","ac"],["Electrician","bolt"],["Plumber","tap"],["Cleaning & Pest Control","clean"],["Women's Salon & Spa","salon"],["Men's Salon & Massage","massage"],["Painting","paint"],["All services","all"]];
@@ -467,9 +480,21 @@ function showResult(p,tool,fromHist){
 }
 
 /* ---------- home plan ---------- */
-const ITEMS=[["AC (×2)","AC","ac"],["RO water purifier","RO water purifier","tap"],["Geyser","Geyser","bolt"],["Fridge","Fridge","ac"],["Washing machine","Washing machine","clean"],["Pest control","Pest control","all"]];
+const ITEMS=[["AC (×2)","AC","ac"],["RO water purifier","RO water purifier","tap"],["Geyser","Geyser","bolt"],["Fridge","Fridge","fridge"],["Washing machine","Washing machine","washer"],["Pest control","Pest control","bug"]];
 const AGO=[["Last serviced","x"],["Less than 3 months","1"],["3–6 months","4"],["6–12 months","9"],["Over a year","13"],["Don't remember","13"]];
-$("items").innerHTML=ITEMS.map(([l,k,i],n)=>`<div class="item"><input type="checkbox" id="c${n}" ${n<3?"checked":""}><label for="c${n}"><span style="width:24px;height:24px;display:inline-block">${ICON[i]}</span>${esc(l)}</label><select id="a${n}" aria-label="Last serviced for ${esc(l)}">${AGO.map(([t,v])=>`<option value="${v}">${esc(t)}</option>`).join("")}</select></div>`).join("");
+function taskName(l){l=l.replace(" (×2)","");return /clean|check|control|wash/i.test(l)?l:l+" servicing";}
+const EXTRAS=[["Water tank cleaning",6,"Clean every 6 months","tap","Cleaning & Pest Control"],["Kitchen chimney cleaning",6,"Clean filters every 6 months","clean","Cleaning & Pest Control"],["Inverter battery check",3,"Check water level every 3 months","bolt","Electrician"],["Bathroom deep cleaning",3,"Deep clean every 3 months","clean","Cleaning & Pest Control"],["Sofa / carpet cleaning",12,"Deep clean once a year","clean","Cleaning & Pest Control"],["Microwave / oven check",12,"Check once a year","fridge","AC & Appliance Repair"],["Instant water heater check",12,"Check once a year","bolt","AC & Appliance Repair"]];
+let checked={0:1,1:1,2:1},agoSel={};
+function renderItems(){ITEMS.forEach((x,n)=>{const c=$("c"+n),a=$("a"+n);if(c)checked[n]=c.checked?1:0;if(a)agoSel[n]=a.value;});
+ $("items").innerHTML=ITEMS.map(([l,k,i],n)=>`<div class="item"><input type="checkbox" id="c${n}" ${checked[n]?"checked":""}><label for="c${n}"><span style="width:24px;height:24px;display:inline-block">${ICON[i]||ICON.all}</span>${esc(l)}</label><select id="a${n}" aria-label="Last serviced for ${esc(l)}">${AGO.map(([t,v])=>`<option value="${v}" ${agoSel[n]===v?"selected":""}>${esc(t)}</option>`).join("")}</select></div>`).join("")+
+ `<button class="mini" id="addMore" style="justify-content:center;border-style:dashed;font-weight:600"><svg width="22" height="22" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" style="flex:0 0 22px"><circle cx="24" cy="24" r="18"/><path d="M24 15v18M15 24h18"/></svg><span style="flex:0 0 auto">Add another item</span></button>`;
+ $("addMore").onclick=openExtras;}
+function addItem(label,months,note,icon,cat){if(ITEMS.some(x=>x[1].toLowerCase()===label.toLowerCase())){toast(label+" is already in your list");return;}
+ CARE[label]={every:months,note};CATMAP[label]=cat||"AC & Appliance Repair";ITEMS.push([label,label,icon||"all"]);checked[ITEMS.length-1]=1;renderItems();toast(label+" added");}
+function openExtras(){const have=new Set(ITEMS.map(x=>x[1]));
+ $("exList").innerHTML=EXTRAS.filter(e=>!have.has(e[0])).map((e,n)=>`<button class="locrow" data-ex="${esc(e[0])}"><span style="width:24px;height:24px;display:inline-block">${ICON[e[3]]}</span><span>${esc(e[0])}<small>${esc(e[2])}</small></span></button>`).join("");
+ $("cuName").value="";$("exSheet").classList.add("on");}
+renderItems();
 const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 let plan=[];
 $("build").onclick=()=>{
@@ -481,7 +506,7 @@ $("build").onclick=()=>{
   plan.push({l,k,due,note:c.note,when:inM===0&&k!=="AC"?"due now":(k==="AC"&&due.getMonth()===2?"due before March":"due in "+MON[due.getMonth()])});});
  if(!plan.length){alert("Tick at least one item.");return;}
  plan.sort((a,b)=>a.due-b.due);
- $("planList").innerHTML=plan.map((p,n)=>`<div class="plan"><h4>${esc(p.l.replace(" (×2)",""))} servicing · ${esc(p.when)}</h4><p>${esc(p.note)}</p><div class="row2"><button class="btn grey" data-ics="${n}">📅 Add to calendar</button><button class="btn" data-cat="${esc(CATMAP[p.k]||"AC & Appliance Repair")}">View Service</button></div></div>`).join("");
+ $("planList").innerHTML=plan.map((p,n)=>`<div class="plan"><h4>${esc(taskName(p.l))} · ${esc(p.when)}</h4><p>${esc(p.note)}</p><div class="row2"><button class="btn grey" data-ics="${n}">📅 Add to calendar</button><button class="btn" data-cat="${esc(CATMAP[p.k]||"AC & Appliance Repair")}">View Service</button></div></div>`).join("");
  const soon=plan.filter(p=>p.due-now<1000*3600*24*62).length;
  $("planMini").textContent=`My Home Plan · ${soon||plan.length} service${(soon||plan.length)>1?"s":""} due ${soon?"soon":"this year"}`;
  go("s-plan");
@@ -489,20 +514,20 @@ $("build").onclick=()=>{
 const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 function evDate(p){return p.due<new Date()?new Date(Date.now()+864e5*3):new Date(p.due.getFullYear(),p.due.getMonth(),Math.max(1,p.due.getDate()));}
 const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
-function vevent(p,i){const d=evDate(p),e=new Date(d.getTime()+864e5);return["BEGIN:VEVENT","UID:hcc-"+Date.now()+"-"+i+"@homecare","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART;VALUE=DATE:"+ymd(d),"DTEND;VALUE=DATE:"+ymd(e),"SUMMARY:"+p.l.replace(" (×2)","")+" servicing due","DESCRIPTION:"+p.note,"BEGIN:VALARM","TRIGGER:-P3D","ACTION:DISPLAY","DESCRIPTION:Service reminder","END:VALARM","END:VEVENT"].join("\r\n");}
+function vevent(p,i){const d=evDate(p),e=new Date(d.getTime()+864e5);return["BEGIN:VEVENT","UID:hcc-"+Date.now()+"-"+i+"@homecare","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART;VALUE=DATE:"+ymd(d),"DTEND;VALUE=DATE:"+ymd(e),"SUMMARY:"+taskName(p.l)+" due","DESCRIPTION:"+p.note,"BEGIN:VALARM","TRIGGER:-P3D","ACTION:DISPLAY","DESCRIPTION:Service reminder","END:VALARM","END:VEVENT"].join("\r\n");}
 function openIcs(list,name){const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Home Care Copilot//EN"].concat(list.map(vevent)).concat(["END:VCALENDAR"]).join("\r\n");
  const url=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));
  if(isIOS){location.href=url;return;} // iPhone shows the native "Add to Calendar" sheet
  const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();}
 function gcal(p){const d=evDate(p),e=new Date(d.getTime()+864e5);
- return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(p.l.replace(" (×2)","")+" servicing due")+"&dates="+ymd(d)+"/"+ymd(e)+"&details="+encodeURIComponent(p.note+" (reminder from Home Care Copilot)");}
+ return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(taskName(p.l)+" due")+"&dates="+ymd(d)+"/"+ymd(e)+"&details="+encodeURIComponent(p.note+" (reminder from Home Care Copilot)");}
 $("planList").addEventListener("click",e=>{const b=e.target.closest("[data-ics]");if(!b)return;const p=plan[+b.dataset.ics];
  if(isIOS)openIcs([p],p.k.replace(/\s/g,"_")+"_reminder.ics");else{window.open(gcal(p),"_blank","noopener");toast("Tap Save in Google Calendar, then come back here");}
  p._added=1;
  b.textContent="✓ Added";});
 $("addAll").onclick=()=>{if(!plan.length)return;
  if(isIOS){openIcs(plan,"home_plan_reminders.ics");$("addAll").textContent="✓ All reminders added";return;}
- $("calList").innerHTML=plan.map((p,n)=>`<div class="locrow" style="cursor:default"><span style="flex:1">📅 ${esc(p.l.replace(" (×2)",""))} servicing<small>${esc(p.when)}</small></span><button class="btn${p._added?" grey":""}" style="padding:8px 14px;font-size:14px" data-gc="${n}">${p._added?"✓ Added":"Add"}</button></div>`).join("");
+ $("calList").innerHTML=plan.map((p,n)=>`<div class="locrow" style="cursor:default"><span style="flex:1">📅 ${esc(taskName(p.l))}<small>${esc(p.when)}</small></span><button class="btn${p._added?" grey":""}" style="padding:8px 14px;font-size:14px" data-gc="${n}">${p._added?"✓ Added":"Add"}</button></div>`).join("");
  $("calSheet").classList.add("on");};
 $("calList").addEventListener("click",e=>{const b=e.target.closest("[data-gc]");if(!b)return;window.open(gcal(plan[+b.dataset.gc]),"_blank","noopener");plan[+b.dataset.gc]._added=1;b.textContent="✓ Added";b.classList.add("grey");
  const btn=document.querySelector(`#planList [data-ics="${b.dataset.gc}"]`);if(btn)btn.textContent="✓ Added";
@@ -546,6 +571,11 @@ function renderHist(){const h=getHist();$("histWrap").style.display=h.length?"bl
  $("hist").innerHTML=h.map((e,n)=>`<button class="mini" data-h="${n}" style="align-items:flex-start;margin-top:10px"><div style="font-size:20px">${e.p.safe===false?"⚠️":"🔧"}</div><span><b style="color:#0F0F0F;font-size:15px">${esc(e.p.title)}</b><br><small style="color:#757575">${esc(ago(e.t))} · ${e.fb==="fixed"?"✅ Fixed":e.fb==="broken"?"🔁 Still broken":e.p.safe===false?"Not safe to wait":"Open plan"}</small></span><b>›</b></button>`).join("");}
 $("hist").addEventListener("click",e=>{const b=e.target.closest("[data-h]");if(!b)return;const x=getHist()[+b.dataset.h];if(x)showResult(x.p,x.tool,true);});
 $("clrHist").onclick=()=>{putHist([]);renderHist();toast("History cleared");};
+$("exList").addEventListener("click",e=>{const b=e.target.closest("[data-ex]");if(!b)return;const x=EXTRAS.find(y=>y[0]===b.dataset.ex);addItem(x[0],x[1],x[2],x[3],x[4]);$("exSheet").classList.remove("on");});
+$("cuAdd").onclick=()=>{const n=$("cuName").value.trim().slice(0,40);if(!n){$("cuName").focus();return;}const m=+$("cuEvery").value;
+ addItem(n,m,m===12?"Once a year":"Every "+m+" months","all","Cleaning & Pest Control");$("exSheet").classList.remove("on");};
+$("exClose").onclick=()=>$("exSheet").classList.remove("on");
+$("exSheet").addEventListener("click",e=>{if(e.target.id==="exSheet")$("exSheet").classList.remove("on")});
 /* ---------- location ---------- */
 const AREAS=[["Andheri West","Mumbai"],["Bandra West","Mumbai"],["Powai","Mumbai"],["Thane West","Thane"],["Mira Bhayandar","Mumbai"],["Navi Mumbai","Maharashtra"],["Koregaon Park","Pune"],["Hinjewadi","Pune"],["Kothrud","Pune"],["Indiranagar","Bengaluru"],["Koramangala","Bengaluru"],["Whitefield","Bengaluru"],["HSR Layout","Bengaluru"],["Gurugram Sector 45","Gurugram"],["Saket","New Delhi"],["Dwarka","New Delhi"],["Noida Sector 62","Noida"],["Gachibowli","Hyderabad"],["Banjara Hills","Hyderabad"],["Anna Nagar","Chennai"],["Velachery","Chennai"],["Salt Lake","Kolkata"],["Satellite","Ahmedabad"]];
 function setLoc(a,c){$("locTxt").textContent=a+", "+c;try{localStorage.setItem("hcc_loc",JSON.stringify([a,c]))}catch(e){}}
