@@ -97,7 +97,7 @@ textarea{width:100%;border:1px solid #DADADA;border-radius:12px;padding:12px;fon
 .sheet h3{font-size:18px;margin-bottom:12px}
 .locrow{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #EEE;padding:13px 4px;font-size:15px;cursor:pointer;display:flex;gap:10px;align-items:center;color:inherit}
 .locrow small{display:block;color:#8a8a8a;font-size:12px}
-.toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:#0F0F0F;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:70;display:none;white-space:nowrap}
+.toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:#0F0F0F;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:70;display:none;width:max-content;max-width:86%;text-align:center}
 .svc{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #EEE;align-items:center}
 .svc .sic{width:64px;height:64px;border-radius:12px;background:#F5F5F5;display:grid;place-items:center;flex:0 0 64px}
 .svc .sic svg{width:34px;height:34px}
@@ -288,6 +288,12 @@ body.dark .spin{border-color:#2a2a2a;border-top-color:#A98BFF}
  <div id="locList"></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<div class="sheetbg" id="calSheet"><div class="sheet">
+ <h3>Add reminders to your calendar</h3>
+ <p style="font-size:14px;color:#757575;line-height:1.5;margin-bottom:6px">Tap Add for each one. Google Calendar opens with the reminder filled in: tap Save, then come back here.</p>
+ <div id="calList"></div>
+ <button class="btn full" style="margin-top:14px" id="calDone">Done</button>
+</div></div>
 <div class="sheetbg" id="bookSheet"><div class="sheet">
  <h3>Booking opens in the full app</h3>
  <p style="font-size:14px;color:#757575;line-height:1.5;margin-bottom:16px" id="bsTxt">This demo focuses on the new Home Care Copilot. Want to check if you need a professional first?</p>
@@ -491,9 +497,18 @@ function openIcs(list,name){const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-
 function gcal(p){const d=evDate(p),e=new Date(d.getTime()+864e5);
  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(p.l.replace(" (×2)","")+" servicing due")+"&dates="+ymd(d)+"/"+ymd(e)+"&details="+encodeURIComponent(p.note+" (reminder from Home Care Copilot)");}
 $("planList").addEventListener("click",e=>{const b=e.target.closest("[data-ics]");if(!b)return;const p=plan[+b.dataset.ics];
- if(isIOS)openIcs([p],p.k.replace(/\s/g,"_")+"_reminder.ics");else window.open(gcal(p),"_blank","noopener");
+ if(isIOS)openIcs([p],p.k.replace(/\s/g,"_")+"_reminder.ics");else{window.open(gcal(p),"_blank","noopener");toast("Tap Save in Google Calendar, then come back here");}
+ p._added=1;
  b.textContent="✓ Added";});
-$("addAll").onclick=()=>{if(!plan.length)return;openIcs(plan,"home_plan_reminders.ics");$("addAll").textContent="✓ All reminders added";};
+$("addAll").onclick=()=>{if(!plan.length)return;
+ if(isIOS){openIcs(plan,"home_plan_reminders.ics");$("addAll").textContent="✓ All reminders added";return;}
+ $("calList").innerHTML=plan.map((p,n)=>`<div class="locrow" style="cursor:default"><span style="flex:1">📅 ${esc(p.l.replace(" (×2)",""))} servicing<small>${esc(p.when)}</small></span><button class="btn${p._added?" grey":""}" style="padding:8px 14px;font-size:14px" data-gc="${n}">${p._added?"✓ Added":"Add"}</button></div>`).join("");
+ $("calSheet").classList.add("on");};
+$("calList").addEventListener("click",e=>{const b=e.target.closest("[data-gc]");if(!b)return;window.open(gcal(plan[+b.dataset.gc]),"_blank","noopener");plan[+b.dataset.gc]._added=1;b.textContent="✓ Added";b.classList.add("grey");
+ const btn=document.querySelector(`#planList [data-ics="${b.dataset.gc}"]`);if(btn)btn.textContent="✓ Added";
+ if(!$("calList").querySelector("[data-gc]:not(.grey)")){$("addAll").textContent="✓ All reminders added";}});
+$("calDone").onclick=()=>$("calSheet").classList.remove("on");
+$("calSheet").addEventListener("click",e=>{if(e.target.id==="calSheet")$("calSheet").classList.remove("on")});
 
 /* ---------- categories (in-app) ---------- */
 const CATMAP={"AC":"AC & Appliance Repair","RO water purifier":"AC & Appliance Repair","Geyser":"AC & Appliance Repair","Fridge":"AC & Appliance Repair","Washing machine":"AC & Appliance Repair","Pest control":"Cleaning & Pest Control",
@@ -511,7 +526,7 @@ function openCat(n){$("catTitle").textContent=n;$("catHelp").style.display=["AC 
  if(n==="All services")list=Object.keys(SVCS).filter(k=>k!=="All services").map(k=>[k,"Tap to see services","all",1]);
  $("svcList").innerHTML=(list||[]).map(([t,p,i,isCat])=>`<div class="svc"><div class="sic">${ICON[i]}</div><div><h4>${esc(t)}</h4><p>${esc(p)}</p></div>${isCat?`<button class="add" data-cat="${esc(t)}">View</button>`:`<button class="add" data-add="1">Add</button>`}</div>`).join("");
  go("s-cat");}
-let tt;function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",2200);}
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",3500);}
 document.addEventListener("click",e=>{const c=e.target.closest("[data-cat]");if(c){openCat(c.dataset.cat);return}
  if(e.target.closest("[data-add]")){const rep=["AC & Appliance Repair","Electrician","Plumber"].includes($("catTitle").textContent);
   $("bsTxt").textContent=rep?"This demo focuses on the new Home Care Copilot. Want to check if you need a professional first?":"This demo focuses on home repairs. Salon, cleaning and other bookings work as usual in the full app.";
