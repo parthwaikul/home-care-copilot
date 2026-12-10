@@ -290,7 +290,7 @@ body.dark .spin{border-color:#2a2a2a;border-top-color:#A98BFF}
 <div class="toast" id="toast"></div>
 <div class="sheetbg" id="bookSheet"><div class="sheet">
  <h3>Booking opens in the full app</h3>
- <p style="font-size:14px;color:#757575;line-height:1.5;margin-bottom:16px">This demo focuses on the new Home Care Copilot. Want to check if you need a professional first?</p>
+ <p style="font-size:14px;color:#757575;line-height:1.5;margin-bottom:16px" id="bsTxt">This demo focuses on the new Home Care Copilot. Want to check if you need a professional first?</p>
  <button class="btn full" id="bsFix">Get a free fix plan →</button>
  <button class="btn full grey" style="margin-top:10px" id="bsClose">Close</button>
 </div></div>
@@ -513,7 +513,9 @@ function openCat(n){$("catTitle").textContent=n;$("catHelp").style.display=["AC 
  go("s-cat");}
 let tt;function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",2200);}
 document.addEventListener("click",e=>{const c=e.target.closest("[data-cat]");if(c){openCat(c.dataset.cat);return}
- if(e.target.closest("[data-add]"))$("bookSheet").classList.add("on");});
+ if(e.target.closest("[data-add]")){const rep=["AC & Appliance Repair","Electrician","Plumber"].includes($("catTitle").textContent);
+  $("bsTxt").textContent=rep?"This demo focuses on the new Home Care Copilot. Want to check if you need a professional first?":"This demo focuses on home repairs. Salon, cleaning and other bookings work as usual in the full app.";
+  $("bsFix").style.display=rep?"":"none";$("bookSheet").classList.add("on");}});
 
 $("bsClose").onclick=()=>$("bookSheet").classList.remove("on");
 $("bsFix").onclick=()=>{$("bookSheet").classList.remove("on");go("s-ask");};
